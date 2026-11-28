@@ -1,0 +1,67 @@
+AGENDA ONLINE - COMO LIGAR O BANCO (Supabase) E PUBLICAR (Netlify)
+
+COMO O SITE ESTÁ ORGANIZADO (3 páginas separadas)
+  index.html    -> Site do cliente: capa, serviços, galeria de trabalhos, avaliações,
+                   localização. Instagram e WhatsApp flutuantes.
+  agendar.html  -> Página própria do passo a passo (serviço > profissional > dia >
+                   horário > dados). O botão "Agendar" do site leva para ela.
+  admin.html    -> Painel do dono (ADM). NÃO tem link no site; o dono abre o endereço
+                   direto: seusite.netlify.app/admin.html
+  core.js, base.css, site.*, agendar.*, admin.*, config.js -> arquivos de apoio.
+
+Foi removida a área "Meus agendamentos" (o cliente não vê nem cancela mais por conta
+própria). Para alterar ou cancelar, ele fala com o estabelecimento; o dono cancela
+pela aba Agenda do painel.
+
+SEM CONFIGURAR NADA o app funciona em MODO DEMONSTRAÇÃO (dados só no aparelho,
+painel com PIN 1234). Abra pelo Netlify ou por um servidor local; as 3 páginas
+precisam estar na mesma pasta/endereço para compartilharem os dados da demonstração.
+
+PASSO A PASSO DO SISTEMA DE VERDADE
+1) Crie uma conta gratuita em supabase.com e um novo projeto.
+2) No projeto: SQL Editor > New query > cole o conteúdo de supabase.sql > RUN.
+   (Se já tinha rodado uma versão antiga, rode de novo: é seguro repetir e remove
+   a permissão antiga de o cliente ver/cancelar agendamentos.)
+3) Authentication > Users > Add user: e-mail e senha do dono
+   (marque "Auto Confirm User").
+4) No SQL Editor, rode (troque o slug e o e-mail):
+     insert into negocios (slug, owner)
+     select 'barbearia-navalha', id from auth.users where email = 'dono@email.com';
+5) Settings > API: copie "Project URL" e a chave "anon public".
+6) Abra config.js e preencha url, key e slug (o mesmo do passo 4).
+7) Arraste a pasta inteira no Netlify (netlify.com/drop).
+8) Painel do dono: seusite.netlify.app/admin.html > entre com e-mail e senha.
+   Textos, serviços, horários, equipe, fotos, galeria e avaliações são salvos no banco.
+
+REMARCAR AGENDAMENTOS (painel do dono)
+- Aba Agenda > botão "Remarcar" em cada agendamento: o dono escolhe a nova data e o novo horário.
+  Só aparecem dias e horários realmente livres (respeita expediente, dias bloqueados, duração do
+  serviço e o mesmo profissional). Ao confirmar, dá para avisar o cliente pelo WhatsApp.
+- Com o banco ligado, rode o supabase.sql de novo (uma vez) para criar a função de remarcar.
+
+GALERIA DE TRABALHOS
+- No painel, aba "Galeria": envie várias fotos de uma vez (até 24), escreva a legenda e
+  a categoria (ex.: Corte, Barba). Categorias iguais viram filtros no site.
+- As fotos são reduzidas automaticamente antes de salvar. Com o banco ligado elas ficam
+  dentro da configuração do site: prefira 10 a 15 fotos para a página abrir rápido.
+- A seção Galeria só aparece no site quando existe pelo menos 1 foto.
+
+PAINEL ADM EM UM SITE SEPARADO NO NETLIFY (opcional, para depois)
+Crie um segundo site no Netlify com uma pasta contendo apenas estes arquivos:
+  admin.html, admin.js, admin.css, admin-manifest.json, core.js, base.css, config.js,
+  sw.js, icon-192.png, icon-512.png, e a pasta img/ (a galeria de demonstração usa).
+O config.js deve ser IGUAL ao do site principal (mesmo url, key e slug).
+Assim o dono entra por um endereço só dele, e o site dos clientes não carrega o painel.
+(Na demonstração sem banco, os dados ficam por endereço; com Supabase tudo é compartilhado.)
+
+UM SITE POR CLIENTE: copie a pasta, troque o slug no config.js e publique em um
+novo site do Netlify. Cada dono entra só no próprio painel.
+(Para testar vários estabelecimentos no mesmo site, use ?n=slug-do-cliente
+ nas três páginas.)
+
+OBSERVAÇÕES
+- A chave "anon" pode ficar no site; quem protege os dados é a segurança do banco
+  (RLS) criada pelo supabase.sql. Nunca use a chave "service_role" no site.
+- O WhatsApp continua sendo o aviso ao dono; o agendamento também aparece na
+  aba Agenda do painel (atualiza sozinho a cada 45 s).
+- O texto "Aberto agora" do site é calculado pelos horários cadastrados no painel.
