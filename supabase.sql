@@ -95,6 +95,14 @@ grant update (config) on negocios to authenticated;
 revoke insert, update on agendamentos from anon, authenticated;
 revoke insert, update, delete on avaliacoes from anon;
 
+-- Permissões de acesso às tabelas (projetos novos do Supabase não liberam sozinhos).
+-- Quem protege os dados é o RLS acima: estas linhas só deixam o RLS funcionar.
+grant usage on schema public to anon, authenticated;
+grant select on negocios to anon, authenticated;
+grant select, delete on agendamentos to authenticated;
+grant select on avaliacoes to anon, authenticated;
+grant insert, update, delete on avaliacoes to authenticated;
+
 -- ---------------------------------------------------------------------
 -- Funções públicas (o cliente só chama estas)
 -- ---------------------------------------------------------------------
