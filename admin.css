@@ -49,3 +49,17 @@ h2{margin:32px 0 10px}
 .rm-t:hover{border-color:var(--a)}.rm-t.on{background:var(--a);color:#16130f;border-color:var(--a);font-weight:700}
 .rm-ac{display:grid;gap:8px}
 @keyframes rmf{from{opacity:0}}
+
+/* bloquear horários */
+.bl-sc{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.bl-sc button{background:var(--c2);color:var(--m);border:1px solid var(--b);border-radius:20px;padding:7px 14px;font:inherit;cursor:pointer}
+.bl-sc button.on{background:var(--a);color:#16130f;border-color:var(--a);font-weight:700}
+.bl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.bl-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px;min-height:44px;border-radius:10px;border:1px solid var(--b);background:var(--c2);color:var(--t);font:inherit;cursor:pointer}
+.bl-t small{font-size:10px;color:var(--m);text-decoration:none}
+.bl-t:hover:not(:disabled){border-color:var(--a)}
+.bl-t.off{background:#e0483c22;border-color:#e0483c;color:#ffb3ab;text-decoration:line-through}
+.bl-t.ag{border-style:dashed;opacity:.65}
+.bl-t:disabled{cursor:not-allowed}
+.bl-ch{display:flex;flex-wrap:wrap;gap:6px}
+.bl-ch button{background:#e0483c22;border:1px solid #e0483c;color:#ffb3ab;border-radius:16px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}

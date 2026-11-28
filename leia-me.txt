@@ -33,6 +33,12 @@ PASSO A PASSO DO SISTEMA DE VERDADE
 8) Painel do dono: seusite.netlify.app/admin.html > entre com e-mail e senha.
    Textos, serviços, horários, equipe, fotos, galeria e avaliações são salvos no banco.
 
+BLOQUEAR HORÁRIOS (aba Horários do painel)
+- "Uma data": escolha o dia e toque nos horários que quer bloquear (ex.: terça às 13:00).
+- "Toda semana": bloqueia o mesmo horário em todas as terças (ou outro dia escolhido).
+- Os demais horários seguem livres. Horários já agendados aparecem tracejados e não podem ser bloqueados.
+- Os bloqueios ficam salvos na configuração do site (não precisa mexer no banco).
+
 REMARCAR AGENDAMENTOS (painel do dono)
 - Aba Agenda > botão "Remarcar" em cada agendamento: o dono escolhe a nova data e o novo horário.
   Só aparecem dias e horários realmente livres (respeita expediente, dias bloqueados, duração do

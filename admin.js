@@ -35,7 +35,7 @@ const bkOf=id=>D.bk.find(b=>b.id==id);
 /* horários livres para ESTE agendamento: respeita expediente, dias bloqueados, duração e o mesmo profissional, ignorando ele mesmo */
 function rmSlots(b,ds){const h=D.hours[new Date(ds+'T12:00').getDay()];if(!h||!h.on||D.off.includes(ds))return[];
  const n=new Date(),td=iso(n)==ds?n.getHours()*60+n.getMinutes():-1,pr=b.pro||'',r=[];
- for(let t=tm(h.o);t+b.d<=tm(h.c);t+=D.step){if(t<=td)continue;
+ for(let t=tm(h.o);t+b.d<=tm(h.c);t+=D.step){if(t<=td)continue;if(blq(ds,t,b.d))continue;
   if(D.bk.some(o=>o.id!=b.id&&o.date==ds&&(o.pro||'')==pr&&t<tm(o.time)+o.d&&tm(o.time)<t+b.d))continue;r.push(ft(t))}
  return r}
 function remarcar(id){const b=bkOf(id);if(!b)return;const bd=new Date(b.date+'T12:00'),n=new Date();
@@ -70,8 +70,30 @@ async function rmOk(){const b=bkOf(rm.id);if(!b||!rm.date||!rm.time)return;
  b.date=rm.date;b.time=rm.time;ON||save();rm.ok=true;fd='';rmR();flash('Remarcado ✓')}
 addEventListener('keydown',e=>{if(e.key=='Escape'&&rm)rmFecha()});
 
+
+/* ---------- bloquear horários específicos (aba Horários) ---------- */
+let bs='d',bdd=iso(new Date()),bwd=new Date().getDay();
+const grade=dow=>{const h=D.hours[dow],r=[];if(!h||!h.on)return r;for(let t=tm(h.o);t+D.step<=tm(h.c);t+=D.step)r.push(ft(t));return r};
+function blkT(k,v){const a=D[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);a.sort();save();R()}
+function blkBox(){const w=bs=='w',dow=w?bwd:new Date(bdd+'T12:00').getDay(),td=iso(new Date()),n=new Date(),ag0=n.getHours()*60+n.getMinutes(),
+ fechado=!D.hours[dow].on||(!w&&D.off.includes(bdd)),L=fechado?[]:grade(dow);
+ const cel=t=>{const m=tm(t);
+  if(w){const v=bwd+'|'+t;return `<button class="bl-t ${D.blkW.includes(v)?'off':''}" onclick="blkT('blkW','${v}')">${t}</button>`}
+  const v=bdd+'|'+t,sem=D.blkW.includes(dow+'|'+t),on=D.blk.includes(v),ag=D.bk.find(b=>b.date==bdd&&tm(b.time)<m+D.step&&m<tm(b.time)+b.d);
+  if(ag)return `<button class="bl-t ag" disabled title="${esc(ag.n)}">${t}<small>${esc(String(ag.n).split(' ')[0])}</small></button>`;
+  if(sem)return `<button class="bl-t off" disabled title="Bloqueado toda semana">${t}<small>toda semana</small></button>`;
+  if(bdd==td&&m<=ag0&&!on)return `<button class="bl-t" disabled style="opacity:.35">${t}</button>`;
+  return `<button class="bl-t ${on?'off':''}" onclick="blkT('blk','${v}')">${t}</button>`};
+ const ch=[...D.blkW.map(x=>['blkW',x,DAYS[+x.split('|')[0]]+' (toda semana) '+x.split('|')[1]]),...D.blk.filter(x=>x.slice(0,10)>=td).map(x=>['blk',x,d8(x.slice(0,10)).slice(0,5)+' às '+x.split('|')[1]])];
+ return `<div class="box"><b>Bloquear horários</b><p class="m" style="margin:4px 0 0">Toque no horário que você quer bloquear. Os outros continuam livres para o cliente. Horários já agendados aparecem tracejados.</p>
+ <div class="bl-sc"><button class="${w?'':'on'}" onclick="bs='d';R()">Uma data</button><button class="${w?'on':''}" onclick="bs='w';R()">Toda semana</button></div>
+ ${w?`<div class="bl-sc">${[1,2,3,4,5,6,0].map(i=>`<button class="${bwd==i?'on':''}" onclick="bwd=${i};R()">${DAYS[i].slice(0,3)}</button>`).join('')}</div>`:`<input type="date" value="${bdd}" min="${td}" onchange="bdd=this.value||bdd;R()"><p class="m" style="margin:-6px 0 8px">${esc(cap1d(fdate(bdd)))}</p>`}
+ ${L.length?`<div class="bl-g">${L.map(cel).join('')}</div>`:`<p class="m">${w?'Dia fechado no expediente.':'Estabelecimento fechado neste dia.'}</p>`}
+ ${ch.length?`<p class="m" style="margin:14px 0 6px">Bloqueios ativos (toque para remover):</p><div class="bl-ch">${ch.map(([k,v,t])=>`<button onclick="blkT('${k}','${v}')">${esc(t)} ✕</button>`).join('')}</div>`:''}</div>`}
+const cap1d=t=>t.charAt(0).toUpperCase()+t.slice(1);
+
 function tSv(){return D.services.map((s,i)=>`<div class="box"><label>Nome</label><input value="${esc(s.n)}" onchange="set('services.${i}.n',this.value)"><div class="row" style="grid-template-columns:1fr 1fr 44px"><div><label>Duração (min)</label><input type="number" min="5" step="5" value="${s.d}" onchange="set('services.${i}.d',+this.value)"></div><div><label>Valor (R$)</label><input type="number" min="0" step="0.01" value="${s.p}" onchange="set('services.${i}.p',+this.value)"></div><button class="btn g s" style="margin-bottom:12px" onclick="D.services.splice(${i},1);save();R()" aria-label="Remover">✕</button></div></div>`).join('')+`<button class="btn" onclick="D.services.push({id:'s'+Date.now(),n:'Novo item',d:30,p:0});save();R()">Adicionar item</button><h2>Equipe</h2><p class="m">Profissionais que o cliente pode escolher. Deixe vazio se não precisar (ex.: restaurante).</p>${D.pros.map((p,i)=>`<div class="box" style="display:flex;gap:8px;align-items:center"><input style="margin:0" value="${esc(p.n)}" onchange="set('pros.${i}.n',this.value)"><button class="btn g s" onclick="D.pros.splice(${i},1);save();R()" aria-label="Remover">✕</button></div>`).join('')}<button class="btn g" onclick="D.pros.push({id:'p'+Date.now(),n:'Novo profissional'});save();R()">Adicionar profissional</button>`}
-function tHr(){return `<div class="box"><p class="m" style="margin-bottom:8px">Dias e horários em que o cliente pode agendar. O site usa isso para mostrar "Aberto agora".</p>${D.hours.map((h,i)=>`<div class="hr"><label style="display:flex;align-items:center;color:var(--t)"><input type="checkbox" ${h.on?'checked':''} onchange="set('hours.${i}.on',this.checked)">${DAYS[i]}</label><input type="time" value="${h.o}" onchange="set('hours.${i}.o',this.value)"><input type="time" value="${h.c}" onchange="set('hours.${i}.c',this.value)"></div>`).join('')}</div>
+function tHr(){return blkBox()+`<div class="box"><b>Expediente da semana</b><p class="m" style="margin:4px 0 8px">Dias e horários em que o cliente pode agendar. O site usa isso para mostrar "Aberto agora".</p>${D.hours.map((h,i)=>`<div class="hr"><label style="display:flex;align-items:center;color:var(--t)"><input type="checkbox" ${h.on?'checked':''} onchange="set('hours.${i}.on',this.checked)">${DAYS[i]}</label><input type="time" value="${h.o}" onchange="set('hours.${i}.o',this.value)"><input type="time" value="${h.c}" onchange="set('hours.${i}.c',this.value)"></div>`).join('')}</div>
 <div class="box"><label>Intervalo entre horários</label><select onchange="set('step',+this.value)">${[15,30,45,60].map(v=>`<option value="${v}" ${D.step==v?'selected':''}>${v} minutos</option>`).join('')}</select></div>
 <div class="box"><b>Dias bloqueados</b><p class="m">Feriados, folgas ou férias.</p><div style="display:flex;gap:8px;margin-top:8px"><input type="date" id="bd" style="margin:0"><button class="btn s" onclick="const v=$('#bd').value;if(v&&!D.off.includes(v)){D.off.push(v);D.off.sort();save();R()}">Bloquear</button></div>${D.off.map(d=>`<p style="margin-top:8px">${esc(fdate(d))} <a href="#" style="color:var(--a)" onclick="D.off=D.off.filter(x=>x!='${d}');save();R();return false">remover</a></p>`).join('')}</div>`}
 

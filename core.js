@@ -40,7 +40,7 @@ const GAL_DEMO=()=>[
  {id:'g1',src:'img/galeria-1.jpg',cap:'Degradê baixo com topete texturizado',cat:'Corte'},
  {id:'g2',src:'img/galeria-2.jpg',cap:'Degradê alto com barba cheia alinhada',cat:'Corte + Barba'},
  {id:'g3',src:'img/galeria-3.jpg',cap:'Acabamento de barba com pente e máquina',cat:'Barba'}];
-function mk(name,tag,a,item,btn,sv,o,c){return{biz:{name,tag,about:'Atendimento personalizado, ambiente acolhedor e profissionais experientes. Escolha o horário que preferir e venha com tudo organizado.',addr:'R. Ewaldo Jungton, 221 - Serra Alta, São Bento do Sul - SC, 89292-115',tel:'5547999105223',ig:'seu.perfil',map:'https://maps.app.goo.gl/TJgPVKxsFk8wHkS1A',mapimg:'demo',photo:'',a,pin:'1234',item,btn},services:sv.map((s,i)=>({id:'s'+i,n:s[0],d:s[1],p:s[2]})),hours:[0,1,2,3,4,5,6].map(i=>({on:i!=0,o,c:i==6?'17:00':c})),step:30,off:[],bk:[],gallery:[]}}
+function mk(name,tag,a,item,btn,sv,o,c){return{biz:{name,tag,about:'Atendimento personalizado, ambiente acolhedor e profissionais experientes. Escolha o horário que preferir e venha com tudo organizado.',addr:'R. Ewaldo Jungton, 221 - Serra Alta, São Bento do Sul - SC, 89292-115',tel:'5547999105223',ig:'seu.perfil',map:'https://maps.app.goo.gl/TJgPVKxsFk8wHkS1A',mapimg:'demo',photo:'',a,pin:'1234',item,btn},services:sv.map((s,i)=>({id:'s'+i,n:s[0],d:s[1],p:s[2]})),hours:[0,1,2,3,4,5,6].map(i=>({on:i!=0,o,c:i==6?'17:00':c})),step:30,off:[],blk:[],blkW:[],bk:[],gallery:[]}}
 const PRESETS={
 barbearia:()=>{const d=mk('Barbearia Navalha','Corte, barba e tempo para você.','#c9a45c','Serviço','Agendar horário',[['Corte masculino',45,45],['Barba',30,35],['Corte + Barba',75,70],['Sobrancelha',15,15]],'09:00','19:00');d.biz.photo='demo';d.gallery=GAL_DEMO();return d},
 salao:()=>mk('Studio Bella Hair','Cabelo bem cuidado, do jeito que você imagina.','#d4849b','Serviço','Agendar horário',[['Corte feminino',60,90],['Escova',45,60],['Coloração',120,180],['Hidratação',60,95]],'09:00','19:00'),
@@ -50,7 +50,7 @@ const SEED=()=>[{id:3,n:'Carlos M.',s:5,c:'Atendimento excelente e ambiente muit
 const PN={barbearia:['Rafael','Diego'],salao:['Camila','Bruna'],manicure:['Aline','Juliana'],restaurante:[]};
 for(const k in PN){const f=PRESETS[k];PRESETS[k]=()=>{const d=f();d.pros=PN[k].map((n,i)=>({id:'p'+i,n}));d.rev=SEED();d.revMod=false;return d}}
 
-function load(){try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.biz){d.biz={...PRESETS.barbearia().biz,...d.biz};if(!d.pros)d.pros=PRESETS.barbearia().pros;if(!d.rev){d.rev=SEED();d.revMod=false}
+function load(){try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.biz){d.biz={...PRESETS.barbearia().biz,...d.biz};if(!d.pros)d.pros=PRESETS.barbearia().pros;if(!d.blk)d.blk=[];if(!d.blkW)d.blkW=[];if(!d.rev){d.rev=SEED();d.revMod=false}
 if(!d.gallery)d.gallery=d.biz.name==='Barbearia Navalha'?GAL_DEMO():[];
 if(!d.biz.photo&&d.biz.name==='Barbearia Navalha')d.biz.photo='demo';
 if(['Rua Exemplo, 123 - Centro','Av. Paulista, 1000 - Bela Vista, São Paulo - SP'].includes(d.biz.addr)){const n=PRESETS.barbearia().biz;Object.assign(d.biz,{addr:n.addr,map:n.map,mapimg:'demo'});if(d.biz.tel==='5500900000000')d.biz.tel=n.tel}return d}}catch(e){}return PRESETS.barbearia()}
@@ -75,9 +75,11 @@ let D=load();
 function theme(){document.documentElement.style.setProperty('--a',D.biz.a);document.title=D.biz.name+(document.body.dataset.t?' · '+document.body.dataset.t:'')}
 
 /* ---------- horários ---------- */
+/* horários bloqueados pelo dono: D.blk = ['AAAA-MM-DD|HH:MM'] (só aquela data) e D.blkW = ['dia|HH:MM'] (toda semana; dia 0=Dom..6=Sáb). Cada bloqueio ocupa um intervalo igual ao "intervalo entre horários". */
+const blq=(ds,t,d)=>{const w=String(new Date(ds+'T12:00').getDay());return[...(D.blk||[]),...(D.blkW||[])].some(x=>{const[k,h]=x.split('|');if(k!=ds&&k!=w)return false;const b=tm(h);return t<b+D.step&&b<t+d})};
 const free=(ds,t,d,p)=>!D.bk.some(b=>b.date==ds&&(b.pro||'')==p&&t<tm(b.time)+b.d&&tm(b.time)<t+d);
 function slots(ds,sv,pro){const pl=D.pros.length?(pro&&pro!='*'?[pro]:D.pros.map(x=>x.id)):[''];const h=D.hours[new Date(ds+'T12:00').getDay()];if(!h.on||D.off.includes(ds))return[];const r=[],n=new Date(),td=iso(n)==ds?n.getHours()*60+n.getMinutes():-1;
-for(let t=tm(h.o);t+sv.d<=tm(h.c);t+=D.step){if(t<=td)continue;if(!pl.some(p=>free(ds,t,sv.d,p)))continue;r.push(ft(t))}return r}
+for(let t=tm(h.o);t+sv.d<=tm(h.c);t+=D.step){if(t<=td)continue;if(blq(ds,t,sv.d))continue;if(!pl.some(p=>free(ds,t,sv.d,p)))continue;r.push(ft(t))}return r}
 /* "Aberto agora" calculado pelos horários do painel */
 function aberto(){const n=new Date(),h=D.hours[n.getDay()],m=n.getHours()*60+n.getMinutes(),td=iso(n);
 if(h.on&&!D.off.includes(td)&&m>=tm(h.o)&&m<tm(h.c))return{on:true,txt:'Aberto agora · fecha às '+h.c};
